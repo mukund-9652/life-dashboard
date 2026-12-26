@@ -1,0 +1,33 @@
+<app-sky>
+  <header class="page">
+    <nav>
+      <button type="button" [disabled]="briefing.loading()" (click)="briefing.reload()">
+        {{ briefing.loading() ? 'Refreshing' : 'Refresh' }}
+      </button>
+      <button type="button" [title]="user().email" (click)="auth.signOut()">Sign out</button>
+      @if (user().picture) {
+        <img
+          [src]="user().picture"
+          [alt]="'Signed in as ' + user().email"
+          width="36"
+          height="36"
+          referrerpolicy="no-referrer"
+        />
+      }
+    </nav>
+    <div class="hero">
+      <div>
+        <p class="date">{{ date() }}, {{ time() }}</p>
+        <h1>{{ clock.greeting() }}{{ user().name ? ', ' + user().name : '' }}</h1>
+        <p class="summary">{{ briefing.summary() }}</p>
+      </div>
+      <app-weather-widget />
+    </div>
+  </header>
+</app-sky>
+
+<main class="page">
+  <app-calendar-widget />
+  <app-task-widget />
+  <app-email-widget />
+</main>

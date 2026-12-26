@@ -1,0 +1,64 @@
+# Render Blueprint. If Render gives a service another address because the name is taken,
+# update FRONTEND_URL and the /api rewrite below to match.
+databases:
+  - name: life-dashboard-db
+    plan: free
+    region: singapore
+    ipAllowList: []
+
+services:
+  - type: web
+    name: life-dashboard-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # The free plan has no pre-deploy step, so migrations run at start.
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi --workers 1 --threads 8 --timeout 60
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.18
+      - key: FRONTEND_URL
+        value: https://life-dashboard.onrender.com
+      - key: DATABASE_URL
+        fromDatabase:
+          name: life-dashboard-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
+  - type: web
+    name: life-dashboard
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist/frontend/browser
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+    routes:
+      # Keeps the API on the page's own address, so the session cookie is first-party.
+      - type: rewrite
+        source: /api/*
+        destination: https://life-dashboard-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
