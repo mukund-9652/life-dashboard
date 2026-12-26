@@ -1,13 +1,16 @@
+import time
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import responses
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
 from django.test import Client, TestCase
 from google.auth.exceptions import GoogleAuthError
 
 from accounts import google_oauth
 from accounts.models import GoogleAccount
+from accounts.views import FLOW_COOKIE
 
 CLAIMS = {"sub": "123", "email": "ana@example.com", "given_name": "Ana", "picture": "https://p/x"}
 TOKENS = {
@@ -81,6 +84,42 @@ class SignInTests(TestCase):
             self.client.get("/api/auth/callback", {"state": state, "error": "access_denied"}),
             "cancelled",
         )
+
+    def test_starting_sign_in_stores_nothing(self):
+        self.start()
+        self.assertEqual(Session.objects.count(), 0)
+        self.assertTrue(self.client.cookies[FLOW_COOKIE]["httponly"])
+
+    def test_tampered_or_expired_flow_is_refused(self):
+        state = self.start()["state"]
+        with patch("django.core.signing.time.time", return_value=time.time() + 601):
+            self.assert_refused(self.client.get("/api/auth/callback", {"state": state, "code": "a"}))
+        state = self.start()["state"]
+        self.client.cookies[FLOW_COOKIE] = "x" + self.client.cookies[FLOW_COOKIE].value
+        self.assert_refused(self.client.get("/api/auth/callback", {"state": state, "code": "a"}))
+
+    def sign_in(self):
+        responses.post(google_oauth.TOKEN_URL, json=TOKENS)
+        query = self.start()
+        self.finish(query["state"], query["nonce"])
+
+    @responses.activate
+    def test_disconnect_revokes_access_and_deletes_the_user(self):
+        for status in (200, 400):
+            self.sign_in()
+            revoked = responses.post(google_oauth.REVOKE_URL, status=status)
+            self.assertEqual(self.client.delete("/api/auth/account").status_code, 204)
+            self.assertIn("refresh-1", revoked.calls[0].request.body)
+            self.assertEqual(get_user_model().objects.count(), 0)
+            self.assertIsNone(self.client.get("/api/auth/me").json()["user"])
+            responses.reset()
+
+    @responses.activate
+    def test_disconnect_keeps_the_account_when_google_does_not_answer(self):
+        self.sign_in()
+        responses.post(google_oauth.REVOKE_URL, status=503)
+        self.assertEqual(self.client.delete("/api/auth/account").status_code, 502)
+        self.assertEqual(GoogleAccount.objects.count(), 1)
 
     def test_logout_needs_a_csrf_token(self):
         client = Client(enforce_csrf_checks=True)

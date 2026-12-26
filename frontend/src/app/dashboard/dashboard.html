@@ -31,3 +31,29 @@
   <app-task-widget />
   <app-email-widget />
 </main>
+
+<footer class="page">
+  <button type="button" (click)="confirm.showModal()">Disconnect Google</button>
+</footer>
+
+<dialog #confirm aria-labelledby="disconnect-title">
+  <h2 id="disconnect-title">Disconnect Google?</h2>
+  <p>
+    This ends the dashboard's access to your Google account and deletes your city and priorities
+    here. Nothing in Google Calendar, Gmail or Google Tasks changes.
+  </p>
+  @if (disconnecting() === 'failed') {
+    <p role="alert">Google did not respond, so nothing was deleted. Please try again.</p>
+  }
+  <div class="actions">
+    <button
+      class="button"
+      type="button"
+      [disabled]="disconnecting() === 'busy'"
+      (click)="disconnect()"
+    >
+      Disconnect
+    </button>
+    <button type="button" (click)="confirm.close()">Cancel</button>
+  </div>
+</dialog>

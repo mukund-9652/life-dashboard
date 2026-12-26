@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Auth } from '../core/auth';
 import { Briefing } from '../core/briefing';
 import { Clock } from '../core/clock';
@@ -27,4 +27,10 @@ export class Dashboard {
   protected readonly date = computed(() =>
     this.clock.now().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }),
   );
+  protected readonly disconnecting = signal<'no' | 'busy' | 'failed'>('no');
+
+  protected disconnect(): void {
+    this.disconnecting.set('busy');
+    this.auth.disconnect().subscribe({ error: () => this.disconnecting.set('failed') });
+  }
 }

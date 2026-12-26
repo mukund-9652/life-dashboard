@@ -83,6 +83,19 @@ describe('App', () => {
     expect(page.querySelector('.failed')).toBeTruthy();
   });
 
+  it('stays signed in until disconnecting succeeds', async () => {
+    await signIn();
+    const button = page.querySelector<HTMLButtonElement>('dialog .button')!;
+    button.click();
+    get('/api/auth/account').flush(null, { status: 502, statusText: 'Bad Gateway' });
+    await settle();
+    expect(page.querySelector('dialog [role=alert]')?.textContent).toContain('nothing was deleted');
+    button.click();
+    get('/api/auth/account').flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    expect(page.querySelector('app-login')).toBeTruthy();
+  });
+
   it('returns to sign-in when the session has ended', async () => {
     await signIn();
     get('/api/emails').flush(

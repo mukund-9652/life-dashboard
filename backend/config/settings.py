@@ -65,7 +65,9 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PARSER_CLASSES": ["config.parsers.SafeJSONParser"],
+    "DEFAULT_THROTTLE_CLASSES": ["config.throttling.SignedInRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {"user": "60/min"},
     "EXCEPTION_HANDLER": "config.exceptions.exception_handler",
 }
 

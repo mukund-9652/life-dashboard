@@ -15,6 +15,10 @@ class TimeZoneSerializer(serializers.Serializer):
             raise serializers.ValidationError("Unknown time zone.") from None
 
 
+class TaskIdSerializer(serializers.Serializer):
+    task_id = serializers.CharField(max_length=255)
+
+
 class PrioritySerializer(serializers.Serializer):
     """A null level goes back to the priority suggested by the due date."""
 

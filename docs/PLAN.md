@@ -40,13 +40,14 @@ render.yaml     both services and the database
 | `GET /api/auth/login`, `/callback` | Google sign-in with PKCE, state and nonce |
 | `GET /api/auth/me` | Current user or null; sets the CSRF cookie |
 | `POST /api/auth/logout` | End the session |
+| `DELETE /api/auth/account` | Revoke Google access and delete the user's data |
 | `GET /api/calendar?tz=` | Today's events in that time zone |
 | `GET /api/emails` | Unread count and up to 8 messages |
 | `GET /api/tasks?tz=` | Open tasks, sorted by priority |
 | `PUT /api/tasks/<id>/priority` | `{"level": "high" \| "medium" \| "low" \| null}` |
 | `GET`, `PUT /api/weather` | Current weather; set `{"city": "..."}` |
 
-Errors look like `{"code", "detail"}`. `google_reconnect` means the user has to sign in with Google again.
+Errors look like `{"code", "detail"}`. `google_reconnect` means the user has to sign in with Google again. Each account can make 60 requests a minute.
 
 ## Google Cloud setup
 

@@ -12,6 +12,7 @@ from google.oauth2 import id_token
 
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
+REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 TIMEOUT = 10
 
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly"
@@ -27,7 +28,7 @@ class OAuthError(Exception):
 
 
 def start_flow():
-    """Returns the consent page URL and the secrets to keep in the session."""
+    """Returns the consent page URL and the secrets to keep until Google calls back."""
     flow = {
         "state": secrets.token_urlsafe(32),
         "nonce": secrets.token_urlsafe(32),
@@ -70,6 +71,13 @@ def exchange_code(code, flow):
 
 def refresh(refresh_token):
     return _token_request(grant_type="refresh_token", refresh_token=refresh_token)
+
+
+def revoke(refresh_token):
+    """Ends the app's access. Google answers 400 when it has already ended."""
+    response = requests.post(REVOKE_URL, data={"token": refresh_token}, timeout=TIMEOUT)
+    if response.status_code != 400:
+        response.raise_for_status()
 
 
 def _token_request(**data):

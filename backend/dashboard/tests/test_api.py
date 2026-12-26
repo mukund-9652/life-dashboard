@@ -47,6 +47,19 @@ class AccessTests(DashboardTestCase):
     def test_responses_are_never_cached(self):
         self.assertIn("no-store", self.client.get("/api/weather")["Cache-Control"])
 
+    def test_each_account_has_its_own_request_limit(self):
+        codes = [self.client.get("/api/weather").status_code for _ in range(61)]
+        self.assertEqual((codes[59], codes[60]), (200, 429))
+        self.client.force_login(make_account("bo").user)
+        self.assertEqual(self.client.get("/api/weather").status_code, 200)
+        self.client.logout()
+        codes = {self.client.get("/api/auth/me").status_code for _ in range(61)}
+        self.assertEqual(codes, {200})
+
+    def test_extremely_nested_json_is_a_bad_request(self):
+        response = self.client.put("/api/weather", "[" * 100_000, content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+
     def test_scope_the_user_unticked_asks_to_reconnect(self):
         self.account.scopes = google_oauth.TASKS_SCOPE
         self.account.save()
@@ -193,6 +206,24 @@ class TaskTests(DashboardTestCase):
         self.assertEqual(put(None), 204)
         self.assertEqual(self.get_tasks()[0]["priority"], "high")
         self.assertEqual(put("urgent"), 400)
+
+    def test_invalid_task_ids_are_refused(self):
+        for task_id in ("x" * 256, "a%00b"):
+            response = self.client.put(
+                f"/api/tasks/{task_id}/priority", {"level": "low"}, content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 400)
+
+    @patch.object(TaskPriority, "MAX_PER_USER", 2)
+    def test_only_the_newest_priorities_are_kept(self):
+        other = TaskPriority.objects.create(user=make_account("bo").user, task_id="z", level="low")
+        for task_id in ("a", "b", "c"):
+            self.client.put(
+                f"/api/tasks/{task_id}/priority", {"level": "low"}, content_type="application/json"
+            )
+        mine = TaskPriority.objects.filter(user=self.account.user)
+        self.assertEqual(set(mine.values_list("task_id", flat=True)), {"b", "c"})
+        self.assertTrue(TaskPriority.objects.filter(pk=other.pk).exists())
 
     @responses.activate
     def test_priorities_are_private_to_each_user(self):

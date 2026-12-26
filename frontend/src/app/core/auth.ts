@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { retry } from 'rxjs';
+import { Observable, retry, tap } from 'rxjs';
 import { User } from './models';
 
 export const LOGIN_URL = '/api/auth/login';
@@ -31,5 +31,10 @@ export class Auth {
 
   signOut(): void {
     this.http.post('/api/auth/logout', {}).subscribe(() => this.user.set(null));
+  }
+
+  /** Ends the app's access to Google and deletes the user's data. */
+  disconnect(): Observable<unknown> {
+    return this.http.delete('/api/auth/account').pipe(tap(() => this.user.set(null)));
   }
 }

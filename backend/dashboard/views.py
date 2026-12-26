@@ -3,7 +3,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import TaskPriority, WeatherLocation
-from .serializers import CitySerializer, PrioritySerializer, TimeZoneSerializer
+from .serializers import (
+    CitySerializer,
+    PrioritySerializer,
+    TaskIdSerializer,
+    TimeZoneSerializer,
+)
 from .services import calendar, gmail, tasks, weather
 
 
@@ -32,6 +37,7 @@ class TaskView(APIView):
 
 class TaskPriorityView(APIView):
     def put(self, request, task_id):
+        task_id = _validated(TaskIdSerializer, {"task_id": task_id})["task_id"]
         level = _validated(PrioritySerializer, request.data)["level"]
         if level is None:
             TaskPriority.objects.filter(user=request.user, task_id=task_id).delete()
@@ -39,6 +45,7 @@ class TaskPriorityView(APIView):
             TaskPriority.objects.update_or_create(
                 user=request.user, task_id=task_id, defaults={"level": level}
             )
+            TaskPriority.drop_oldest(request.user)
         return Response(status=204)
 
 

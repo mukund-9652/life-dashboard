@@ -42,3 +42,4 @@ Tests: `python manage.py test` in `backend`, `npm test` in `frontend`.
 
 Emails, events and tasks are fetched from Google when the page loads and are never stored. The database holds the
 Google profile, encrypted access tokens, the chosen city and any priorities set by hand. Email bodies are never requested.
+**Disconnect Google**, at the bottom of the dashboard, ends the access and deletes all of it.

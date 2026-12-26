@@ -7,4 +7,5 @@ urlpatterns = [
     path("callback", views.callback_view),
     path("me", views.MeView.as_view()),
     path("logout", views.LogoutView.as_view()),
+    path("account", views.AccountView.as_view()),
 ]
