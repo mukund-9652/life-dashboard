@@ -3,8 +3,8 @@
 ## How it fits together
 
 ```
-Browser ── life-dashboard.onrender.com (Angular static site)
-              └─ /api/* is rewritten to ── life-dashboard-api.onrender.com (Django)
+Browser ── mukund-life-dashboard.onrender.com (Angular static site)
+              └─ /api/* is rewritten to ── mukund-life-dashboard-api.onrender.com (Django)
                                                ├─ PostgreSQL
                                                ├─ Google: OAuth, Calendar, Gmail, Tasks
                                                └─ Open-Meteo
@@ -58,7 +58,7 @@ Errors look like `{"code", "detail"}`. `google_reconnect` means the user has to 
 5. Under **Audience**, add your own Google address as a test user.
 6. Under **Clients**, create a **Web application** client with these authorized redirect URIs:
    - `http://localhost:4200/api/auth/callback`
-   - `https://life-dashboard.onrender.com/api/auth/callback`
+   - `https://mukund-life-dashboard.onrender.com/api/auth/callback`
 7. Copy the client ID and secret into `backend/.env`. For production, enter them only in Render.
 
 **Limits to know about.** While the app is in testing, only listed test users (100 at most) can sign in, and Google
