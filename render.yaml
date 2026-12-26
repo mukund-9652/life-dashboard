@@ -15,7 +15,11 @@ services:
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     # The free plan has no pre-deploy step, so migrations run at start.
-    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi --workers 1 --threads 8 --timeout 60
+    # The log format leaves out query strings, because Google's sign-in code arrives in one.
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      gunicorn config.wsgi --workers 1 --threads 8 --timeout 60
+      --access-logformat '%(m)s %(U)s %(s)s %(M)sms'
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION

@@ -2,6 +2,9 @@
 
 A morning briefing on one page: today's Google Calendar events, unread Gmail, open Google Tasks and the weather.
 
+**Live:** https://mukund-life-dashboard.onrender.com (sign-in is limited to invited test users while the app is
+unverified by Google, and the first visit can take a minute while the free server wakes up)
+
 - **Sign in with Google**, with read-only access to your calendar, mail and tasks
 - **Calendar** in your own time zone, showing what is on now and what is next
 - **Inbox** summary with important messages first
